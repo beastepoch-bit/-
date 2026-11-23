@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>shorts-series</title>
+<style>html, body { margin: 0; background: #111; } canvas { display: block; width: 100vw; height: auto; }</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<!-- engine (shared) -->
+<script src="engine/util.js"></script>
+<script src="engine/music.js"></script>
+<!-- the series settings, the timeline song.js measured, and that episode's script -->
+<script src="series.js"></script>
+<script src="out/timeline.js"></script>
+<script>
+  // the episode comes from the timeline (song.js wrote which one it built)
+  const __slug = (globalThis.TIMELINE && TIMELINE.slug) || SERIES.episode;
+  document.write('<script src="episodes/' + __slug + '/script.js"><\/script>');
+</script>
+<script src="score.js"></script>
+<!-- engine drawing toolkit -->
+<script src="engine/video/gfx.js"></script>
+<script src="engine/video/chars.js"></script>
+<script src="engine/video/ui.js"></script>
+<script src="engine/video/shots.js"></script>
+<script src="engine/subs.js"></script>
+<script src="engine/data/geo.js"></script>
+<script src="engine/video/data.js"></script>
+<script src="engine/video/boot.js"></script>
+<!-- the series' drawing kit, then this episode's scenes -->
+<script src="lib/props.js"></script>
+<script>document.write('<script src="episodes/' + __slug + '/scenes.js"><\/script>');</script>
+<!-- the frame layout (captions, blurred band) -->
+<script src="film.js"></script>
+</body>
+</html>

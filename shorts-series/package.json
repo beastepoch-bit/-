@@ -1,0 +1,13 @@
+{
+  "name": "shorts-series",
+  "private": true,
+  "description": "A series template for 9:16 explainer Shorts: drawn scenes, offline Russian voiceover with word-timed captions, synthesized music.",
+  "scripts": {
+    "build": "./make.sh",
+    "draft": "./make.sh --draft",
+    "sound": "node song.js",
+    "levels": "STEMS=1 node song.js && node engine/tools/levels.js out/music.wav out/stem-*.wav",
+    "sheet": "node engine/render.js sheet",
+    "check": "node engine/render.js check"
+  }
+}
