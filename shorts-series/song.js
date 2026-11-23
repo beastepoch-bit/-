@@ -65,17 +65,17 @@ Genre.fx(MC.genre, music, { kicks, buses: [music] }); // tape wobble + vinyl, on
 const fx = bus();
 lines.forEach((l, k) => {
   if (l.music === 'stop') MIX.gate(music, l.t - 0.03, l.cut + 0.0);
-  if (l.music === 'hit') { fx.addMono(I.crash(7), l.t, 0.35, -0.1); fx.addMono(I.subBoom(1.6), l.t, 0.55); }
+  if (l.music === 'hit') { fx.addMono(I.crash(7), l.t, 0.35, -0.1); fx.addMono(I.subBoom(1.6), l.t, 0.38); }
 });
 
 // ---------- 5. effects pinned to words, a soft swish on every cut ----------
 const FX = {
   pop: (k) => [I.pop(1500 + (k % 3) * 300, 28 + k), 0.4],
   tick: () => [I.woodTick(1.2), 0.5],
-  thud: () => [I.thud(75, 0.12), 0.75],
+  thud: () => [I.thud(75, 0.12), 0.45],
   ding: () => [I.ting(91), 0.32],
   whoosh: (k) => [I.noiseSweep(0.35, 600, 5200, { q: 0.9, pink: true, seed: 40 + k }), 0.22],
-  stamp: () => [I.thwack(), 0.55],
+  stamp: () => [I.thwack(), 0.38],
 };
 let k = 0;
 for (const l of lines) {
@@ -96,6 +96,7 @@ const GAIN = { voice: 1.0, music: 0.5, fx: 0.7, room: 0.5 };
 const mix = MIX.mixdown(stems, GAIN, { stemDir: process.env.STEMS ? OUT : null });
 MIX.highpass(mix, 30);
 MIX.fadeOut(mix, DURATION - 0.9, DURATION);
-const M = MIX.master(mix, 0.8, undefined, { lufs: MC.lufs });
+// ceiling 0.76 (≈ -2.4 dBFS): AAC encoding overshoots low thuds, this keeps the MP4 under 0 dBTP
+const M = MIX.master(mix, 0.8, 0.76, { lufs: MC.lufs });
 MIX.writeWav(path.join(OUT, 'music.wav'), mix);
 console.log(`wrote out/music.wav (${DURATION.toFixed(2)}s, ${M.lufs !== undefined ? M.lufs.toFixed(1) + ' LUFS' : ''})`);

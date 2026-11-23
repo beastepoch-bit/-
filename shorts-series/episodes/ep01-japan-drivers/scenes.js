@@ -227,7 +227,7 @@
     P.person(ctx, { x: 250, y: 1240, s: 1.55, style: 'grandpa', mouth: k > 0.9 ? 'smile' : 'flat', eyes: k > 0.9 ? 'happy' : 'normal', look: 0.5,
       handR: k < 0.5 ? [(cx - 250) / 1.55, (cy + 30 - 1240) / 1.55] : undefined });
     P.person(ctx, { x: 830, y: 1240, s: 1.55, style: 'officer', mouth: 'smile', look: -0.5,
-      handL: k > 0.5 ? [(cx - 830) / 1.55, (cy + 30 - 1240) / 1.55] : [-80, -420] });
+      handL: k > 0.5 ? [(cx - 830) / 1.55, (cy + 30 - 1240) / 1.55] : undefined });
     // the licence travels from one hand to the other
     P.card(ctx, cx - 110, cy - 70, 220, { rot: -0.1 + 0.2 * k });
     // counter
@@ -243,6 +243,16 @@
     ctx.save(); ctx.translate(540, 600); ctx.rotate(s.t * 0.15); ctx.globalAlpha = 0.18;
     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); P.poly(ctx, [[0, 0], [-90, -1100], [90, -1100]], '#FFFFFF'); }
     ctx.restore();
+    // "А взамен…": the certificate you get for your licence, until the discounts take over
+    const out = s.on('taxi', 0.3, ease.inCubic);
+    if (out < 1) {
+      ctx.save(); ctx.globalAlpha = 1 - out;
+      P.withPop(ctx, 540, 560, P.pop(s.lt - 0.05, 0.4) * (1 - 0.3 * out), (c) => {
+        P.card(c, -300, -190, 600, { band: '#3C7DD9', title: '運転経歴証明書', rot: -0.06 });
+        P.badge(c, 250, -230, 120, '−%', { bg: '#E5484D', k: P.pop(s.lt - 0.35, 0.35) });
+      });
+      ctx.restore();
+    }
     const tiles = [['taxi', 290, 330], ['bus', 790, 330], ['shop', 290, 815], ['food', 790, 815]];
     for (const [name, x, y] of tiles) {
       const k = s.on(name, 0.4);
@@ -315,8 +325,7 @@
     // little crashed-car icons on the bars
     P.carSide(ctx, 340, base - h1 + 130, 0.32, { color: '#FFFFFF', driver: false });
     if (h2 > 140) P.carSide(ctx, 740, base - h2 + 130, 0.32, { color: '#FFFFFF', driver: false });
-    const k = s.on('down', 0.4);
-    if (k > 0) P.arrow(ctx, 520, 200, 520 + 260 * ease.outCubic(clamp(s.since('down') / 0.6, 0, 1)), 200 + 240 * ease.outCubic(clamp(s.since('down') / 0.6, 0, 1)), { color: '#2FB57A', lw: 40, head: 90 });
+    if (s.since('down') > 0.02) P.arrow(ctx, 520, 200, 520 + 260 * ease.outCubic(clamp(s.since('down') / 0.6, 0, 1)), 200 + 240 * ease.outCubic(clamp(s.since('down') / 0.6, 0, 1)), { color: '#2FB57A', lw: 40, head: 90 });
   } };
 
   // ---------- 16. Как думаете, у нас бы такое сработало? ----------

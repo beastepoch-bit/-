@@ -2,7 +2,8 @@
 //   top    : the scene illustration, 1080 × artH, with a slow push-in, hard cut on every line
 //   bottom : the same picture, blurred and dimmed, so the frame is never empty
 //   seam   : one word at a time, Oswald Bold, white with a black outline, popping in as it is said
-// Scenes come from episodes/<slug>/scenes.js (SCENES[name] = { draw(ctx, s), cam }).
+// Scenes come from episodes/<slug>/scenes.js (SCENES[name] = { draw(ctx, s), cam }), or are
+// ready-made ones written straight into the script ({ type: 'image' | 'stat' | 'text', … }, lib/generic.js).
 // Everything is a pure function of t, so any worker can render any frame.
 (function () {
   const U = globalThis.U, G = globalThis.G, S = globalThis.SCORE, Studio = globalThis.Studio;
@@ -10,7 +11,9 @@
   const { clamp, ease } = U;
   const W = G.W, H = G.H, AH = L.artH;
   const lines = S.lines, caps = S.captions;
-  const SCENES = globalThis.SCENES || {};
+  const SCENES = globalThis.SCENES || {}, GEN = globalThis.GENERIC;
+  const sceneOf = (sc) => (GEN ? GEN.resolve(sc, SCENES) : SCENES[sc]);
+  const sceneName = (sc) => (typeof sc === 'string' ? sc : (sc && sc.type) || '?');
 
   let art, actx, small, sctx;
 
@@ -37,7 +40,7 @@
       u: clamp((t - t0) / (t1 - t0), 0, 1), // 0 → 1 through the scene
       ev, // absolute times of this line's events
       since: (name) => (name in ev ? t - ev[name] : -1e9), // seconds since an event (negative before it)
-      on: (name, d = 0.35, e = ease.outBack) => (name in ev ? e(clamp((t - ev[name]) / d, 0, 1)) : 0), // 0 → 1 as it happens
+      on: (name, d = 0.35, e = ease.outBack) => (name in ev && t >= ev[name] ? e(clamp((t - ev[name]) / d, 0, 1)) : 0), // 0 → 1 as it happens
       words: l.words,
       beat: S.clock.phase(t), // 0 on every beat of the music
     };
@@ -46,7 +49,7 @@
   function drawScene(ctx, t) {
     const k = lineAt(t);
     const s = sceneCtx(k, t);
-    const sc = SCENES[s.line.scene];
+    const sc = sceneOf(s.line.scene);
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, AH); ctx.clip();
     // slow push-in (per scene: cam: false to turn it off, or { from, to, x, y })
@@ -59,7 +62,7 @@
     else { // a missing scene: a clear placeholder instead of a crash
       ctx.fillStyle = '#2B2D42'; ctx.fillRect(0, 0, W, AH);
       ctx.fillStyle = '#FFD23F'; ctx.font = '700 64px Oswald'; ctx.textAlign = 'center';
-      ctx.fillText(`scene "${s.line.scene}" ?`, W / 2, AH / 2);
+      ctx.fillText(`scene "${sceneName(s.line.scene)}" ?`, W / 2, AH / 2);
     }
     ctx.restore();
     return s;
@@ -103,6 +106,7 @@
       art = G.makeCanvas(W, AH); actx = art.getContext('2d');
       small = G.makeCanvas(Math.round(W / 8), Math.round(AH / 8)); sctx = small.getContext('2d');
       for (const sc of Object.values(SCENES)) if (sc && sc.init) await sc.init();
+      if (GEN) await GEN.preload(lines, S.slug);
     },
     draw(ctx, t) {
       // 1. the scene, full resolution, into its own canvas (so the blurred band can reuse it)
