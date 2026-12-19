@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мультики</title>
+<meta name="claude:search" content="Три коротких 3D-мультфильма на Three.js про пушистого зверька Пушка и робота Кнопу: утро в долине, воздушный змей и ночные светлячки. Зритель включает серии, ставит на паузу, перематывает и слушает простую мелодию. Мультяшная графика с toon-заливкой и контурами, субтитры на русском. Cartoon player, анимация, мультсериал.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1f1433);--ink:light-dark(#2b1a4a,#fff1d0);--card:light-dark(#fff4cf,#2c1e47);--soft:light-dark(#6b5a2a,#c9b8e8);--acc:#ff5a4e;--frame:light-dark(#2b1a4a,#0d0718)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:14px}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Rubik,system-ui,sans-serif;margin:0}
+header p{margin:0;color:var(--soft);font-weight:700}
+.tv{position:relative;aspect-ratio:16/9;border:6px solid var(--frame);border-radius:24px;overflow:hidden;background:linear-gradient(#4cc3ff,#c9f1ff);box-shadow:0 10px 0 var(--frame)}
+.tv canvas{display:block;width:100%;height:100%}
+.tag{position:absolute;left:14px;top:12px;background:var(--frame);color:#fff1d0;font:600 clamp(13px,1.6vw,16px)/1.2 Rubik,sans-serif;padding:6px 12px;border-radius:999px}
+.sub{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(22,10,40,.74);color:#fff;padding:.35em .9em;border-radius:14px;font:800 clamp(14px,2.3vw,24px)/1.3 Nunito,sans-serif;max-width:90%;text-align:center;transition:opacity .3s}
+.sub:empty{opacity:0}
+.load{position:absolute;inset:0;display:grid;place-items:center;font:800 20px Rubik,sans-serif;color:#2b1a4a}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:26px 0 22px}
+button,label.chip{font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--frame);border-radius:14px;min-height:44px;padding:6px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,input:focus-visible+span,.ep:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+#play{background:var(--acc);color:#fff;width:56px;height:56px;border-radius:50%;justify-content:center;padding:0;font-size:22px}
+#seek{flex:1 1 220px;accent-color:var(--acc);height:44px}
+#time{font:800 16px Rubik,sans-serif;font-variant-numeric:tabular-nums}
+label.chip input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+h2{font:800 26px/1.1 Rubik,sans-serif;margin:8px 0 12px}
+.eps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.ep{text-align:start;display:block;padding:0;overflow:hidden;border-radius:18px;background:var(--card)}
+.ep i{display:block;height:92px;position:relative}
+.ep i b{position:absolute;right:12px;bottom:10px;width:34px;height:34px;border-radius:50%;border:3px solid #2b1a4a}
+.ep span{display:block;padding:10px 14px 12px}
+.ep strong{display:block;font:800 19px/1.2 Rubik,sans-serif}
+.ep small{color:var(--soft);font-weight:700;font-size:14px}
+.ep[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:30px}
+.who div{background:var(--card);border:3px solid var(--frame);border-radius:18px;padding:14px 16px}
+.who strong{font:800 20px Rubik,sans-serif}
+.who p{margin:4px 0 0}
+footer{margin-top:28px;color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){.sub{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Мультики</h1><p>Три коротких серии про Пушка и Кнопу, нарисованные на Three.js</p></header>
+
+<div class="tv" id="tv">
+  <div class="load" id="load">Загружаю мультик…</div>
+  <div class="tag" id="tag">Серия 1</div>
+  <div class="sub" id="sub"></div>
+</div>
+
+<div class="bar">
+  <button id="play" aria-label="Смотреть">▶</button>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
+  <span id="time">0:00 / 0:00</span>
+  <label class="chip"><input type="checkbox" id="snd"><span>Музыка</span></label>
+  <label class="chip"><input type="checkbox" id="auto" checked><span>Все серии подряд</span></label>
+</div>
+
+<h2>Серии</h2>
+<div class="eps" id="eps"></div>
+
+<div class="who">
+  <div><strong>Пушок</strong><p>Круглый рыжий зверёк. Скачет вместо того, чтобы ходить, и спит до последнего.</p></div>
+  <div><strong>Кнопа</strong><p>Робот на ножках с лампочкой на антенне. Встаёт рано и всегда приходит на помощь.</p></div>
+</div>
+<footer>Всё нарисовано кодом: геометрия Three.js, toon-заливка и контуры. Клавиши: пробел — пауза, ← → — перемотка.</footer>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+{
+const $ = id => document.getElementById(id);
+const tv = $('tv');
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const win = (t, a, b) => clamp01((t - a) / (b - a));
+function track(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) {
+      const [t0, a] = keys[i - 1], [t1, b] = keys[i], k = ease((t - t0) / (t1 - t0));
+      return a.map((v, j) => v + (b[j] - v) * k);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+tv.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 300);
+
+const grad = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+const lineMat = new THREE.MeshBasicMaterial({ color: 0x24122f, side: THREE.BackSide });
+function M(geo, color, ol = 1.06) {
+  const m = new THREE.Mesh(geo, typeof color === 'number' ? toon(color) : color);
+  m.castShadow = true;
+  if (ol) { const o = new THREE.Mesh(geo, lineMat); o.scale.setScalar(ol); m.add(o); }
+  return m;
+}
+const S = (r, w = 24, h = 16) => new THREE.SphereGeometry(r, w, h);
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0xffffff, 0x6a8f4a, 1.4);
+scene.add(hemi);
+const sunL = new THREE.DirectionalLight(0xffffff, 2.2);
+sunL.position.set(-12, 18, 10);
+sunL.castShadow = true;
+sunL.shadow.mapSize.set(2048, 2048);
+Object.assign(sunL.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
+sunL.shadow.bias = -0.0005;
+scene.add(sunL);
+const glow = new THREE.PointLight(0xd8ff7a, 0, 9, 1.5);
+scene.add(glow);
+
+// ---------- world ----------
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 1, 64), toon(0x7fcf6a));
+ground.position.y = -0.5; ground.receiveShadow = true; scene.add(ground);
+const pond = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.06, 48), toon(0x4fb3e8));
+pond.position.set(4.5, 0.02, -1.5); pond.receiveShadow = true; scene.add(pond);
+const pondRim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.12, 8, 48), toon(0xb9a98f));
+pondRim.rotation.x = Math.PI / 2; pondRim.position.copy(pond.position); scene.add(pondRim);
+
+const house = new THREE.Group();
+{
+  const walls = M(new THREE.BoxGeometry(3, 2.2, 2.6), 0xfff0d2, 1.03); walls.position.y = 1.1; house.add(walls);
+  const roof = M(new THREE.ConeGeometry(2.6, 1.6, 4), 0xe2483d, 1.04); roof.position.y = 3; roof.rotation.y = Math.PI / 4; house.add(roof);
+  const door = M(new THREE.BoxGeometry(0.75, 1.25, 0.1), 0x8a4b2a, 1.05); door.position.set(0.5, 0.63, 1.31); house.add(door);
+  const wnd = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.1), new THREE.MeshBasicMaterial({ color: 0x9fdcff })); wnd.position.set(-0.7, 1.35, 1.31); house.add(wnd);
+  house.userData.wnd = wnd;
+  const chim = M(new THREE.BoxGeometry(0.4, 0.9, 0.4), 0x9b5b45); chim.position.set(-0.8, 3.3, -0.3); house.add(chim);
+}
+house.position.set(-5.5, 0, -2.5); house.rotation.y = 0.35; scene.add(house);
+
+const trees = [];
+[[-10, -6, 1.2], [-8.5, 3, 1], [9, -6, 1.3], [12, 1, 1], [-2, -9, 1.1], [3, -10, 1.4], [-13, -1, 0.9], [14, -4, 1.1], [-7, 8, 0.8]].forEach(([x, z, s]) => {
+  const t = new THREE.Group();
+  const trunk = M(new THREE.CylinderGeometry(0.22, 0.3, 1.6, 10), 0x8a5a36); trunk.position.y = 0.8; t.add(trunk);
+  const crown = new THREE.Group(); crown.position.y = 1.6; t.add(crown);
+  [[0, 0.8, 0, 1.1], [0.6, 0.4, 0.2, 0.75], [-0.55, 0.45, -0.1, 0.8], [0, 1.5, 0, 0.7]].forEach(([a, b, c, r]) => {
+    const s2 = M(S(r), 0x3fae5a); s2.position.set(a, b, c); crown.add(s2);
+  });
+  t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t); trees.push(crown);
+});
+const flowers = new THREE.Group();
+for (let i = 0; i < 40; i++) {
+  const a = i * 2.399, r = 5 + (i * 7.31 % 14);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (Math.hypot(x - 4.5, z + 1.5) < 3.4 || Math.hypot(x + 5.5, z + 2.5) < 2.8) continue;
+  const f = new THREE.Mesh(S(0.13, 8, 6), toon([0xff6fa8, 0xfff27a, 0xffffff, 0xb48cff][i % 4]));
+  f.position.set(x, 0.14, z); flowers.add(f);
+}
+scene.add(flowers);
+
+const clouds = [];
+for (let i = 0; i < 6; i++) {
+  const c = new THREE.Group();
+  [[0, 0, 0, 1.3], [1.2, -0.2, 0, 1], [-1.2, -0.2, 0.1, 1], [0.4, 0.6, 0, 0.9]].forEach(([a, b, d, r]) => {
+    const s2 = M(S(r), 0xffffff, 1.04); s2.castShadow = false; s2.position.set(a, b, d); c.add(s2);
+  });
+  c.position.set(-30 + i * 11, 10 + (i % 3) * 1.6, -14 - (i % 2) * 6);
+  scene.add(c); clouds.push(c);
+}
+const sun = new THREE.Mesh(S(2.4), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+scene.add(sun);
+const moon = new THREE.Group();
+{
+  moon.add(new THREE.Mesh(S(1.8), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })));
+  [[0.6, 0.5, 1.6, 0.35], [-0.5, -0.3, 1.65, 0.28], [0.1, -0.8, 1.6, 0.2]].forEach(([x, y, z, r]) => {
+    const c = new THREE.Mesh(S(r, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe8dcb4 })); c.position.set(x, y, z); moon.add(c);
+  });
+}
+scene.add(moon);
+
+function dotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const dot = dotTex();
+const starGeo = new THREE.BufferGeometry();
+{
+  const p = [];
+  for (let i = 0; i < 500; i++) {
+    const u = Math.random() * Math.PI * 2, v = 0.08 + Math.random() * 0.9;
+    p.push(Math.cos(u) * Math.cos(v) * 90, Math.sin(v) * 90, Math.sin(u) * Math.cos(v) * 90);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+}
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, map: dot, transparent: true, depthWrite: false, opacity: 0 }));
+scene.add(stars);
+
+const FF = 46;
+const ffGeo = new THREE.BufferGeometry();
+ffGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(FF * 3), 3));
+const ff = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xe6ff6a, size: 0.55, map: dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(ff);
+
+// ---------- characters ----------
+function makePushok() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const b = M(S(0.8, 32, 24), 0xff9a3c); b.position.y = 0.8; body.add(b);
+  const belly = new THREE.Mesh(S(0.56), toon(0xffe2b8)); belly.position.set(0, 0.62, 0.4); belly.scale.z = 0.6; body.add(belly);
+  const ears = [];
+  [-1, 1].forEach(s => {
+    const e = M(new THREE.ConeGeometry(0.22, 0.55, 12), 0xff9a3c); e.position.set(0.38 * s, 1.55, 0); e.rotation.z = -0.35 * s; body.add(e); ears.push(e);
+  });
+  const eyes = [];
+  [-1, 1].forEach(s => {
+    const eg = new THREE.Group(); eg.position.set(0.27 * s, 1.0, 0.64);
+    const w = M(S(0.2), 0xffffff, 1.1); eg.add(w);
+    const p = new THREE.Mesh(S(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0x1b0f24 })); p.position.z = 0.13; eg.add(p);
+    const hl = new THREE.Mesh(S(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.04, 0.05, 0.22); eg.add(hl);
+    body.add(eg); eyes.push(eg);
+  });
+  const nose = new THREE.Mesh(S(0.08, 12, 8), toon(0xd9466f)); nose.position.set(0, 0.82, 0.79); body.add(nose);
+  [-1, 1].forEach(s => { const ch = new THREE.Mesh(S(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7d7d })); ch.position.set(0.48 * s, 0.78, 0.6); ch.scale.z = 0.4; body.add(ch); });
+  const feet = [-1, 1].map(s => { const f = M(S(0.22), 0xe57a22); f.position.set(0.34 * s, 0.1, 0.25); f.scale.set(1, 0.55, 1.3); g.add(f); return f; });
+  const tail = M(S(0.25), 0xffe2b8); tail.position.set(0, 0.55, -0.8); body.add(tail);
+  const hand = new THREE.Object3D(); hand.position.set(0.75, 0.75, 0.2); body.add(hand);
+  return { g, body, ears, eyes, feet, hand };
+}
+function makeKnopa() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const legs = [-1, 1].map(s => { const l = M(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10), 0x5b6b80); l.position.set(0.24 * s, 0.35, 0); g.add(l); const f = M(new THREE.BoxGeometry(0.3, 0.14, 0.4), 0x2f3a4a); f.position.set(0.24 * s, 0.07, 0.05); g.add(f); return l; });
+  const torso = M(new THREE.BoxGeometry(0.95, 0.8, 0.7), 0x4aa3df, 1.04); torso.position.y = 0.95; body.add(torso);
+  const btn = new THREE.Mesh(S(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd23f })); btn.position.set(0, 1, 0.36); body.add(btn);
+  const head = new THREE.Group(); head.position.y = 1.68; body.add(head);
+  const skull = M(new THREE.BoxGeometry(0.8, 0.6, 0.65), 0x7cc4ee, 1.04); head.add(skull);
+  const face = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.05), new THREE.MeshBasicMaterial({ color: 0x1b2236 })); face.position.z = 0.33; head.add(face);
+  const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(S(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0x7ff6ff })); e.position.set(0.15 * s, 0.03, 0.37); e.scale.set(1, 1.3, 0.5); head.add(e); return e; });
+  const ant = M(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 6), 0x5b6b80); ant.position.y = 0.47; head.add(ant);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xff5a4e });
+  const bulb = new THREE.Mesh(S(0.09, 12, 8), bulbMat); bulb.position.y = 0.68; head.add(bulb);
+  const arms = [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(0.56 * s, 1.22, 0); body.add(pivot);
+    const a = M(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 8), 0x5b6b80); a.position.y = -0.28; pivot.add(a);
+    const h = M(S(0.12, 12, 8), 0xffd23f); h.position.y = -0.58; pivot.add(h);
+    const tip = new THREE.Object3D(); tip.position.y = -0.6; pivot.add(tip); pivot.userData.tip = tip;
+    return pivot;
+  });
+  return { g, body, head, eyes, arms, bulbMat, legs };
+}
+const P = makePushok(), K = makeKnopa();
+scene.add(P.g, K.g);
+
+const kite = new THREE.Group();
+{
+  const geo = (a, b, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); g.computeVertexNormals(); return g; };
+  const T = [0, 0.75, 0], B = [0, -1.05, 0], L = [-0.65, 0.1, 0], R = [0.65, 0.1, 0];
+  [[T, L, B, 0xff5a4e], [T, B, R, 0xffd23f]].forEach(([a, b, c, col]) => {
+    const m = new THREE.Mesh(geo(a, b, c), new THREE.MeshToonMaterial({ color: col, gradientMap: grad, side: THREE.DoubleSide })); m.castShadow = true; kite.add(m);
+  });
+  const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([T, L, B, R].map(v => new THREE.Vector3(...v))), new THREE.LineBasicMaterial({ color: 0x24122f }));
+  kite.add(edge);
+  for (let i = 0; i < 4; i++) { const bow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 4), toon([0x4aa3df, 0xff6fa8][i % 2])); bow.position.set(0, -1.3 - i * 0.4, 0); bow.rotation.z = Math.PI / 2; kite.add(bow); kite.userData['b' + i] = bow; }
+}
+scene.add(kite);
+const stringGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 16 }, () => new THREE.Vector3()));
+const string = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0x2b1a4a }));
+string.frustumCulled = false;
+scene.add(string);
+
+// ---------- helpers for animation ----------
+const cA = new THREE.Color(), cB = new THREE.Color();
+const SKY = {
+  dawn: ['#ff9fb0', '#ffe2b0'], day: ['#3fb8ff', '#d4f3ff'], wind: ['#58c2f5', '#e8f8ff'],
+  dusk: ['#5a3f9e', '#ff9f80'], night: ['#0a0b2e', '#33276b']
+};
+function sky(a, b, k) {
+  const out = [0, 1].map(i => cA.set(SKY[a][i]).lerp(cB.set(SKY[b][i]), k).getStyle());
+  tv.style.background = `linear-gradient(${out[0]},${out[1]})`;
+}
+function light(day) { // 0 night … 1 day
+  hemi.intensity = 0.55 + 0.9 * day;
+  hemi.color.setRGB(0.55 + 0.45 * day, 0.6 + 0.4 * day, 0.95);
+  sunL.intensity = 0.5 + 1.8 * day;
+  sunL.color.setRGB(0.6 + 0.4 * day, 0.65 + 0.35 * day, 1);
+  stars.material.opacity = clamp01(1 - day * 1.6);
+}
+function place(ch, keys, t, look) {
+  const p = track(keys, t), q = track(keys, t + 0.08);
+  ch.g.position.set(p[0], 0, p[2]);
+  const dx = q[0] - p[0], dz = q[2] - p[2];
+  if (Math.hypot(dx, dz) > 0.004) ch.g.rotation.y = Math.atan2(dx, dz);
+  else if (look) ch.g.rotation.y = Math.atan2(look[0] - p[0], look[1] - p[2]);
+  return Math.hypot(dx, dz) > 0.004;
+}
+function hop(ch, t, rate, h) {
+  const s = Math.abs(Math.sin(t * Math.PI * rate));
+  ch.body.position.y = s * h;
+  ch.feet && ch.feet.forEach(f => f.position.y = 0.1 + s * h * 0.8);
+  const sq = 1 - (1 - s) * 0.18;
+  ch.body.scale.set(1 + (1 - sq) * 0.6, sq + s * 0.08, 1 + (1 - sq) * 0.6);
+}
+function blink(eyes, t, closed = 0) {
+  const b = (t % 3.7) < 0.13 ? 0.1 : 1;
+  eyes.forEach(e => e.scale.y = Math.min(b, 1 - closed * 0.92));
+}
+function cam(keys, t) {
+  const k = track(keys.map(r => [r[0], r.slice(1)]), t);
+  camera.position.set(k[0], k[1], k[2]);
+  camera.lookAt(k[3], k[4], k[5]);
+}
+function setString(from, to, sag) {
+  const pos = stringGeo.attributes.position, mid = from.clone().lerp(to, 0.5); mid.y -= sag;
+  for (let i = 0; i < 16; i++) {
+    const u = i / 15, a = from.clone().lerp(mid, u), b = mid.clone().lerp(to, u);
+    const v = a.lerp(b, u); pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+}
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+
+function reset(t, wind = 0.3) {
+  P.body.position.y = 0; P.body.scale.set(1, 1, 1); P.body.rotation.set(0, 0, 0); P.feet.forEach(f => f.position.y = 0.1);
+  P.ears.forEach((e, i) => e.rotation.z = (i ? 0.35 : -0.35) + Math.sin(t * 3 + i) * 0.05);
+  K.body.position.y = 0; K.body.rotation.set(0, 0, 0); K.head.rotation.set(0, 0, 0);
+  K.arms.forEach((a, i) => { a.rotation.set(0, 0, Math.sin(t * 2 + i * 3) * 0.08); });
+  K.legs.forEach(l => l.rotation.x = 0);
+  K.eyes.forEach(e => e.scale.y = (t % 4.3) < 0.12 ? 0.2 : 1.3);
+  kite.visible = string.visible = false;
+  ff.visible = false; glow.intensity = 0;
+  K.bulbMat.color.set(0xff5a4e);
+  house.userData.wnd.material.color.set(0x9fdcff);
+  sun.visible = moon.visible = true;
+  trees.forEach((c, i) => { c.rotation.z = Math.sin(t * 1.6 + i) * 0.03 * wind * 3; });
+  clouds.forEach((c, i) => { c.position.x = ((-30 + i * 11 + t * (0.4 + wind)) % 66 + 66) % 66 - 33; });
+}
+function walkK(t, moving) {
+  if (!moving) return;
+  K.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 10 + i * Math.PI) * 0.5);
+  K.body.position.y = Math.abs(Math.sin(t * 10)) * 0.06;
+  K.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 10 + i * Math.PI) * 0.5);
+}
+
+// ---------- episodes ----------
+const EPS = [
+  {
+    title: 'Доброе утро, Пушок', dur: 26, thumb: ['#ff9fb0', '#ffe2b0'], dot: '#ffe066',
+    note: 'Рассвет в долине и встреча у пруда',
+    subs: [[0.5, 'Над долиной встаёт солнце…'], [4, 'Пушок ещё сладко спит.'], [6.5, 'Пора вставать!'], [8.5, 'Пушок вприпрыжку бежит к пруду.'], [12.5, 'А вот и Кнопа, его друг-робот!'], [16, 'Привет! Привет!'], [20, 'Начинается новый весёлый день.']],
+    music: [0, 4, 7, 12, 7, 4, 2, 5, 9, 5, 4, 7],
+    update(t) {
+      reset(t);
+      const k = ease(t / 9);
+      sky('dawn', 'day', k); light(0.35 + 0.65 * k);
+      sun.position.set(-26, -4 + 22 * k, -40); moon.visible = false;
+      sunL.position.set(-14, 4 + 16 * k, 10);
+      house.userData.wnd.material.color.set(t < 5 ? 0xffe28a : 0x9fdcff);
+      const pk = [[0, [-3.2, 0, 1.2]], [7.5, [-3.2, 0, 1.2]], [12.5, [2.2, 0, 2.8]], [20, [2.2, 0, 2.8]], [26, [2.2, 0, 2.8]]];
+      const moving = place(P, pk, t, [K.g.position.x, K.g.position.z]);
+      if (t < 5) { // sleeping
+        P.body.scale.set(1.12 + Math.sin(t * 2) * 0.03, 0.78 - Math.sin(t * 2) * 0.03, 1.12);
+        blink(P.eyes, t, 1); P.g.rotation.y = 0.6;
+      } else if (t < 7.5) {
+        const s = Math.sin(win(t, 5, 7) * Math.PI);
+        P.body.scale.set(1 - s * 0.12, 1 + s * 0.25, 1 - s * 0.12);
+        blink(P.eyes, t, 1 - win(t, 5, 5.6)); P.g.rotation.y = 0.6;
+      } else blink(P.eyes, t);
+      if (moving) hop(P, t, 2.4, 0.7);
+      if (t > 20) { hop(P, t, 1.6, 1.1); P.body.rotation.y = (t - 20) * 2; }
+
+      const kk = [[0, [10, 0, 1]], [11, [10, 0, 1]], [15.5, [4.2, 0, 3.2]], [26, [4.2, 0, 3.2]]];
+      const km = place(K, kk, t, [P.g.position.x, P.g.position.z]);
+      walkK(t, km);
+      if (t > 15.5 && t < 20.5) K.arms[1].rotation.z = 2.4 + Math.sin(t * 9) * 0.4;
+      if (t > 20) { K.body.position.y = Math.abs(Math.sin(t * Math.PI * 1.6)) * 0.6; K.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 2.6); }
+      cam([[0, 0, 7, 17, -2, 2.5, -2], [4, -1.5, 2.4, 5.5, -3.2, 0.8, 1.2], [7.5, -0.5, 2.6, 6.5, -3, 1, 1.2], [12.5, 0.5, 3, 10, 2, 1, 2.8], [15.5, 3.2, 2.3, 8.4, 3.2, 1.1, 3], [20, 3.2, 2.3, 8.4, 3.2, 1.1, 3], [26, 1, 6, 15, 2.5, 1.2, 2]], t);
+    }
+  },
+  {
+    title: 'Воздушный змей', dur: 28, thumb: ['#58c2f5', '#e8f8ff'], dot: '#ff5a4e',
+    note: 'Ветер, змей и самый высокий прыжок',
+    subs: [[0.5, 'Сегодня ветрено — отличный день для змея!'], [3.5, 'Кнопа запускает змея.'], [7.5, 'Выше… ещё выше!'], [12, 'Ой! Нитка оборвалась!'], [14.5, 'Пушок, лови!'], [16.6, 'Прыжок!'], [18.2, 'Поймал!'], [21, 'Теперь змей летит у Пушка, а Кнопа бежит рядом.']],
+    music: [7, 9, 12, 14, 12, 9, 7, 4, 5, 9, 12, 9],
+    update(t) {
+      reset(t, 1);
+      sky('wind', 'day', 0.5 + 0.5 * Math.sin(t * 0.2)); light(1);
+      sun.position.set(-30, 22, -45); moon.visible = false; sunL.position.set(-12, 18, 10);
+      kite.visible = true;
+
+      const kk = [[0, [-1.5, 0, 2]], [26, [-1.5, 0, 2]]];
+      const kMove = [[0, [-1.5, 0, 2]], [19, [-1.5, 0, 2]], [24, [3, 0, 4.2]], [28, [3, 0, 4.2]]];
+      const km = place(K, t < 19 ? kk : kMove, t, [6, -6]);
+      walkK(t, km);
+      const pk = [[0, [1.5, 0, 2.6]], [14, [1.5, 0, 2.6]], [16.5, [5.8, 0, 1]], [18.4, [5.8, 0, 1]], [24, [1.4, 0, 4.4]], [28, [1.4, 0, 4.4]]];
+      const pm = place(P, pk, t, [kite.position.x, kite.position.z]);
+      blink(P.eyes, t);
+      if (pm && t < 16.5) hop(P, t, 2.6, 0.6);
+      if (t >= 16.5 && t < 18.4) {
+        const j = win(t, 16.5, 18.4), y = Math.sin(j * Math.PI) * 2.6;
+        P.body.position.y = y; P.feet.forEach(f => f.position.y = 0.1 + y);
+        P.body.scale.set(0.9, 1.15, 0.9); P.g.rotation.y = -0.3;
+      }
+      if (pm && t > 18.4) hop(P, t, 2, 0.5);
+
+      // kite path
+      const kp = track([[0, [-1.5, 1.4, 2.4]], [3.5, [-1.5, 1.4, 2.4]], [8, [-2, 7, -3]], [12, [-0.5, 9.5, -5]], [16, [5, 5.5, -1]], [18.2, [6, 3.6, 1.3]], [21, [5, 6.5, -1.5]], [28, [3, 8.5, -3]]], t);
+      const sway = t > 3.5 ? 1 : 0;
+      kite.position.set(kp[0] + Math.sin(t * 1.7) * 0.4 * sway, kp[1] + Math.sin(t * 2.3) * 0.3 * sway, kp[2]);
+      kite.rotation.set(-0.3, 0.2, Math.sin(t * 1.9) * 0.25 * sway + (t > 12 && t < 18.2 ? t * 2 : 0));
+      for (let i = 0; i < 4; i++) kite.userData['b' + i].position.x = Math.sin(t * 4 - i * 0.8) * 0.12 * (i + 1);
+      string.visible = true;
+      tmpB.set(0, -1.05, 0); kite.localToWorld(tmpB);
+      if (t < 12) {
+        K.arms[1].rotation.z = 1.9; K.arms[1].rotation.x = -0.4;
+        K.arms[1].userData.tip.getWorldPosition(tmpA);
+        setString(tmpA, tmpB, t < 3.5 ? 0.05 : 1.2);
+      } else if (t < 18.2) {
+        tmpA.copy(tmpB).add(new THREE.Vector3(Math.sin(t * 3) * 0.6, -2.4, 0));
+        setString(tmpB, tmpA, -0.2);
+        if (t < 16) K.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (2.2 + Math.sin(t * 12) * 0.3));
+      } else {
+        P.hand.getWorldPosition(tmpA);
+        setString(tmpA, tmpB, 1.4);
+        if (t < 21) { K.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 2.6); K.body.position.y = Math.abs(Math.sin(t * Math.PI * 2)) * 0.4; }
+      }
+      cam([[0, 1, 4, 13, 0, 2, 0], [3.5, -3.5, 2.5, 7.5, -1.5, 1.6, 2], [8, -4, 2, 9, -1.5, 5, -2], [12, -2, 3, 12, 0, 7, -3], [14.5, 3, 3, 11, 3, 3, 1], [16.5, 6.5, 2, 8, 5.8, 2.6, 1], [18.4, 7, 2.3, 7.5, 5.8, 2.6, 1], [22, 4, 4, 14, 3, 3.5, 1], [28, 2, 5, 15, 2, 4.5, 0]], t);
+    }
+  },
+  {
+    title: 'Светлячки', dur: 26, thumb: ['#0a0b2e', '#33276b'], dot: '#fff6d8',
+    note: 'Ночь у пруда и огоньки, ставшие звёздами',
+    subs: [[0.5, 'Вечер. Друзья сидят у пруда.'], [5.5, 'Смотри! Огоньки!'], [9, 'Это светлячки.'], [12.5, 'Они кружатся вокруг Пушка.'], [17, 'И улетают высоко-высоко…'], [20.5, '…чтобы стать звёздами.'], [23, 'Спокойной ночи!']],
+    music: [12, 7, 4, 7, 11, 7, 2, 7, 9, 5, 0, 5],
+    update(t) {
+      reset(t, 0.15);
+      const n = ease(t / 6);
+      sky('dusk', 'night', n); light(0.45 * (1 - n) + 0.05);
+      sunL.position.set(14, 12, 6); sunL.color.set(0x9aa8ff); sunL.intensity = 0.7 + 0.2 * (1 - n);
+      sun.visible = false;
+      moon.position.set(22, -2 + 20 * ease(t / 10), -40);
+      stars.material.opacity = Math.min(1, n * 0.85 + win(t, 18, 23) * 0.4);
+      stars.material.size = 1.6 + win(t, 19, 23) * 0.6;
+      house.userData.wnd.material.color.set(0xffd36a);
+
+      P.g.position.set(3, 0, 2.4); P.g.rotation.y = Math.PI + 0.15;
+      K.g.position.set(5.2, 0, 2.3); K.g.rotation.y = Math.PI - 0.15;
+      const sleepy = win(t, 22.5, 25);
+      blink(P.eyes, t, sleepy);
+      P.body.scale.set(1 + sleepy * 0.1, 1 - sleepy * 0.15, 1 + sleepy * 0.1);
+      if (t > 13 && t < 15) hop(P, t, 1, 0.5);
+      if (t > 12 && t < 17) P.body.rotation.y = Math.sin(t * 2) * 0.5;
+      K.head.rotation.x = -0.2 - win(t, 16.5, 20) * 0.4 + sleepy * 0.5;
+      K.eyes.forEach(e => e.scale.y = 1.3 - sleepy * 1.1);
+      const bulb = win(t, 4, 6) * (0.7 + 0.3 * Math.sin(t * 3));
+      K.bulbMat.color.setRGB(1, 0.35 + bulb * 0.5, 0.3 + bulb * 0.2);
+      if (t > 7 && t < 9) K.arms[0].rotation.z = -2.2 - Math.sin(t * 8) * 0.2;
+
+      ff.visible = t > 5;
+      const pos = ffGeo.attributes.position, c = new THREE.Vector3();
+      const gather = win(t, 11.5, 14) * (1 - win(t, 16.5, 17.5)), rise = win(t, 16.5, 22);
+      for (let i = 0; i < FF; i++) {
+        const shown = clamp01((t - 5 - i * 0.08) * 2);
+        const a = i * 2.399 + t * (0.3 + (i % 5) * 0.06);
+        const wx = 4.5 + Math.cos(a) * (1 + (i % 7) * 0.4), wz = -1.5 + Math.sin(a * 1.1) * (1 + (i % 6) * 0.35), wy = 0.6 + (i % 4) * 0.35 + Math.sin(t * 2 + i) * 0.3;
+        const ga = i / FF * Math.PI * 2 + t * 1.6;
+        const gx = 3 + Math.cos(ga) * 1.3, gz = 2.4 + Math.sin(ga) * 1.3, gy = 1.2 + Math.sin(ga * 3) * 0.3;
+        let x = wx + (gx - wx) * ease(gather), y = wy + (gy - wy) * ease(gather), z = wz + (gz - wz) * ease(gather);
+        const ra = ga + rise * 6;
+        const rx = 3.5 + Math.cos(ra) * (1.5 + rise * 10), ry = 1.5 + rise * (14 + (i % 9)), rz = 0 + Math.sin(ra) * (1.5 + rise * 8) - rise * 10;
+        const rk = ease(win(t, 16.5 + (i % 10) * 0.15, 22));
+        x += (rx - x) * rk; y += (ry - y) * rk; z += (rz - z) * rk;
+        if (shown <= 0) y = -50;
+        pos.setXYZ(i, x, y, z); if (shown > 0) c.add(tmpA.set(x, y, z));
+      }
+      pos.needsUpdate = true;
+      ff.material.size = 0.55 * (1 - win(t, 20, 23) * 0.6);
+      ff.material.opacity = 1 - win(t, 21.5, 23.5);
+      c.divideScalar(FF); glow.position.copy(c); glow.intensity = ff.visible ? 6 * (1 - rise) : 0;
+      cam([[0, 4, 4, 12, 4, 1, -1], [5, 4, 2.6, 7.5, 4.2, 1.2, 0], [11, 4.4, 2.2, 6.6, 3.6, 1.2, 1.8], [16, 4, 2.2, 7, 3.4, 1.4, 1.8], [21, 4, 1.4, 8, 3, 7, -6], [23, 4, 2.4, 7.5, 4, 1.2, 2.2], [26, 4, 2.6, 8.2, 4, 1.1, 2.2]], t);
+    }
+  }
+];
+
+// ---------- player ----------
+const state = { ep: 0, t: 0, playing: false };
+const playBtn = $('play'), seek = $('seek'), timeEl = $('time'), subEl = $('sub'), tagEl = $('tag'), auto = $('auto'), snd = $('snd');
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+$('eps').innerHTML = EPS.map((e, i) => `<button class="ep" data-i="${i}"><i style="background:linear-gradient(${e.thumb[0]},${e.thumb[1]})"><b style="background:${e.dot}"></b></i><span><small>Серия ${i + 1} · ${fmt(e.dur)}</small><strong>${e.title}</strong><small>${e.note}</small></span></button>`).join('');
+$('eps').addEventListener('click', e => { const b = e.target.closest('.ep'); if (b) { choose(+b.dataset.i); play(true); tv.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } });
+
+function choose(i) {
+  state.ep = i; state.t = 0;
+  document.querySelectorAll('.ep').forEach((b, j) => b.setAttribute('aria-current', j === i));
+  tagEl.textContent = `Серия ${i + 1}: ${EPS[i].title}`;
+}
+function play(on) {
+  state.playing = on;
+  playBtn.textContent = on ? '❚❚' : '▶';
+  playBtn.setAttribute('aria-label', on ? 'Пауза' : 'Смотреть');
+  if (on) { if (state.t >= EPS[state.ep].dur) state.t = 0; startAudio(); }
+}
+playBtn.addEventListener('click', () => play(!state.playing));
+seek.addEventListener('input', () => { state.t = seek.value / 1000 * EPS[state.ep].dur; });
+addEventListener('keydown', e => {
+  if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return;
+  if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); play(!state.playing); }
+  if (e.key === 'ArrowRight') state.t = Math.min(EPS[state.ep].dur, state.t + 3);
+  if (e.key === 'ArrowLeft') state.t = Math.max(0, state.t - 3);
+});
+
+// ---------- music ----------
+let ac = null, nextBeat = 0, beat = 0;
+function startAudio() {
+  if (!snd.checked) return;
+  try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { ac = null; }
+}
+snd.addEventListener('change', () => { if (snd.checked) startAudio(); });
+function tone(f, at, len, vol, type) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + 0.05);
+}
+function music() {
+  if (!ac || !snd.checked || !state.playing || ac.state !== 'running') { if (ac) nextBeat = ac.currentTime; return; }
+  const ep = EPS[state.ep], step = state.ep === 2 ? 0.42 : 0.26, base = state.ep === 2 ? 392 : 523.25;
+  if (nextBeat < ac.currentTime) nextBeat = ac.currentTime + 0.05;
+  while (nextBeat < ac.currentTime + 0.3) {
+    const n = ep.music[beat % ep.music.length];
+    tone(base * 2 ** (n / 12), nextBeat, step * 1.6, state.ep === 2 ? 0.05 : 0.06, 'triangle');
+    if (beat % 4 === 0) tone(base / 2 * 2 ** ((ep.music[(beat / 4 | 0) % 3 * 4] || 0) / 12), nextBeat, step * 3.5, 0.05, 'sine');
+    beat++; nextBeat += step;
+  }
+}
+
+// ---------- loop ----------
+function resize() {
+  const w = tv.clientWidth, h = tv.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(tv);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const ep = EPS[state.ep];
+  if (state.playing) {
+    state.t += dt;
+    if (state.t >= ep.dur) {
+      if (auto.checked) { choose((state.ep + 1) % EPS.length); }
+      else { state.t = ep.dur; play(false); }
+    }
+  }
+  const e = EPS[state.ep], t = Math.min(state.t, e.dur - 0.001);
+  e.update(t);
+  let s = ''; for (const [st, txt] of e.subs) if (t >= st) s = txt;
+  if (t > e.dur - 0.6) s = '';
+  if (subEl.textContent !== s) subEl.textContent = s;
+  if (document.activeElement !== seek) seek.value = Math.round(t / e.dur * 1000);
+  timeEl.textContent = `${fmt(t)} / ${fmt(e.dur)}`;
+  music();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function start(d) {
+  choose(Math.min(EPS.length - 1, d.ep | 0));
+  state.t = +d.t || 0;
+  $('load').remove();
+  resize();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  play(d.playing ?? !reduce);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot(() => ({ ep: state.ep, t: state.t, playing: state.playing }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
