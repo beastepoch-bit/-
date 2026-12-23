@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Слой текста. draw(t) рисует кадр по времени t; cfg и track задаёт overlay.js
+const c=document.getElementById('c'),g=c.getContext('2d');let cfg,track;
+const FD='"Inter Display"',CX=515,MAXW=860;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pr=(t,a,b)=>cl((t-a)/(b-a)),sm=x=>x*x*x*(x*(6*x-15)+10),oc=x=>1-Math.pow(1-x,4),ic=x=>x*x*x;
+const back=x=>{const s=1.9;x-=1;return 1+(s+1)*x*x*x+s*x*x};
+const ring=(t,t0,a,f=24,d=9)=>t>t0?a*Math.exp(-d*(t-t0))*Math.sin(f*(t-t0)):0;
+const rnd=i=>{const s=Math.sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)};
+const font=(sz,w)=>`${w} ${sz}px ${FD}, Inter, sans-serif`;
+function fit(lines,sz,w=800,max=MAXW){g.font=font(sz,w);g.letterSpacing=(-sz*.022)+'px';const m=Math.max(...lines.map(l=>g.measureText(l).width));return m>max?sz*max/m:sz}
+// раскладка по буквам с учётом кернинга
+function chars(line,x0,align){const W=g.measureText(line).width,ox=align==='l'?x0:x0-W/2;const out=[];for(let i=0;i<line.length;i++){const a=g.measureText(line.slice(0,i+1)).width,w=g.measureText(line[i]).width;out.push({ch:line[i],x:ox+a-w/2,w})}return out}
+function block(lines,{size,y,lh=1.0,align='c',x=CX,weight=800,colors,fx,max}){
+  const sz=fit(lines,size,weight,max);g.textBaseline='alphabetic';let n=0;
+  lines.forEach((l,li)=>{g.font=font(sz,weight);g.letterSpacing=(-sz*.022)+'px';const by=y+sz*.74+li*sz*lh;const cs=chars(l,x,align);
+    let word=0;cs.forEach((k,i)=>{if(k.ch===' '){word++;n++;return}
+      const s=fx({i:n,li,ci:i,word,sz})||{};n++;if((s.a??1)<=.004)return;
+      g.save();g.globalAlpha=s.a??1;if(s.clip){g.beginPath();g.rect(0,by-sz*.86,1080,sz*1.12);g.clip()}
+      g.translate(k.x+(s.x||0),by-sz*.36+(s.y||0));g.rotate(s.r||0);g.scale(s.sx??s.s??1,s.sy??s.s??1);
+      if(s.b)g.filter=`blur(${s.b}px)`;g.letterSpacing='0px';g.textAlign='center';g.fillStyle=(colors&&colors[li])||cfg.colors.text;g.fillText(k.ch,0,sz*.36);g.restore();g.textAlign='left'})});return sz}
+function quadText(q,txt,t){ // текст, лежащий на 3D-кнопке
+  const [a,b,d,e]=q,w=Math.hypot(b[0]-a[0],b[1]-a[1]),h=Math.hypot(e[0]-a[0],e[1]-a[1]);
+  const cx=(a[0]+b[0]+d[0]+e[0])/4,cy=(a[1]+b[1]+d[1]+e[1])/4;g.save();
+  // аффинное приближение плоскости
+  g.transform((b[0]-a[0]+d[0]-e[0])/2/w,(b[1]-a[1]+d[1]-e[1])/2/w,(e[0]-a[0]+d[0]-b[0])/2/h,(e[1]-a[1]+d[1]-b[1])/2/h,cx,cy);
+  let sz=h*.40;g.font=font(sz,750);g.letterSpacing=(-sz*.015)+'px';const m=g.measureText(txt).width;if(m>w*.88){sz*=w*.88/m;g.font=font(sz,750);g.letterSpacing=(-sz*.015)+'px'}
+  g.textAlign='center';g.fillStyle=cfg.colors.onAccent;g.fillText(txt,0,sz*.35);
+  g.restore();g.textAlign='left'}
+function draw(t,f){
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1080,1920);const C=cfg.colors;
+  // 1. Вопрос: вздрагивает от каждого удара и разлетается вместе с башней
+  if(t<3.45){const hits=[.25,1,1.5,2];const sq=ss=>hits.reduce((s,h,i)=>s+ring(t,h,.05+.012*i,26,9),0);const j=hits.reduce((s,h)=>s+ring(t,h,16,28,9),0);
+    const st=sm(pr(t,2.3,2.95));const out=pr(t,3.0,3.42);
+    block(cfg.hook,{size:142,y:236,fx:({i,li})=>{const e=back(cl(pr(t,-.60+i*.012,-.2+i*.012)));const a=rnd(i)*6.28;
+      return {s:e,sy:e*(1-sq()),y:j+(Math.sin(t*88+i*2)*3.2*st)+(-Math.abs(Math.sin(a))*520-160)*oc(out)+500*out*out*rnd(i+5),x:Math.sin(t*97+i)*2*st+(rnd(i+9)-.5)*1200*oc(out),r:(rnd(i+3)-.5)*5*oc(out)+(rnd(i)-.5)*.10*st,a:1-ic(out)*1.0,b:out>0?out*7:0}}})}
+  // 2. Поворот
+  if(t>3.1&&t<5.2)block(cfg.turn,{size:168,y:236,colors:[C.text,C.textAccent],fx:({i,li,ci})=>{const t0=3.16+li*.26+ci*.022,e=pr(t,t0,t0+.34),o=pr(t,4.72+i*.008,5.02+i*.008);
+      return {a:cl(e*5)*(1-ic(o)),s:1+.9*(1-oc(e)),y:-60*(1-oc(e))+ring(t,t0+.2,7,24,10)-260*ic(o)-6*(t-3.5),r:(1-oc(e))*(rnd(i)-.5)*.7,b:(1-e)*9+ic(o)*10}}});
+  // 3. Начните с осмотра — строки выезжают из-под невидимой кромки
+  if(t>6.4&&t<8.95)block(cfg.start,{size:134,y:400,colors:[C.text,C.textAccent],fx:({i,li,ci,sz})=>{const t0=6.55+li*.22+ci*.024,e=oc(pr(t,t0,t0+.55)),o=ic(pr(t,8.45+i*.012,8.75+i*.012));
+      return {clip:1,y:sz*1.15*(1-e)-sz*1.2*o,r:(1-e)*.16}}});
+  // 4. Спокойно, шаг за шагом — слова шагают по долям
+  if(t>8.8&&t<11.6){const T0=[[8.95],[9.5,9.75,10.0]];block(cfg.calm,{size:150,y:292,colors:[C.text,C.textAccent],fx:({i,li,word,ci})=>{const base=(T0[li][word]??T0[li][T0[li].length-1]+.25*(word-T0[li].length+1));
+      if(li===0){const e=sm(pr(t,base+ci*.03,base+.5+ci*.03)),o=pr(t,11.05,11.35);return {a:e*(1-o),b:(1-e)*12+o*14,x:(1-e)*26-ic(o)*420}}
+      const e=pr(t,base-.12,base+.12),o=pr(t,11.05,11.35);return {a:cl(e*3)*(1-o),y:-Math.sin(Math.PI*e)*34+(1-e)*24,sy:1-ring(t,base+.1,.14,26,11),b:o*14,x:-ic(o)*420}}})}
+  // 5. Финал
+  if(t>11.4&&track[f]){if(t>11.75){g.globalAlpha=pr(t,11.75,11.95);quadText(track[f],cfg.cta,t);g.globalAlpha=1}}
+  if(t>12){block([cfg.brand],{size:150,y:248,max:760,fx:({i,sz})=>{const e=oc(pr(t,12.1+i*.045,12.75+i*.045));return {clip:1,y:sz*1.15*(1-e),r:(1-e)*.12}}});
+    let e=sm(pr(t,12.55,13.05));g.save();g.globalAlpha=e;g.font=font(44,600);g.letterSpacing=(9+10*(1-e))+'px';g.textAlign='center';g.fillStyle=C.text;g.fillText(cfg.brandSub,CX+4,436);g.restore();
+    e=pr(t,12.8,13.25);if(e>0){g.save();g.globalAlpha=cl(e*2);g.font=font(54,700);g.letterSpacing='-.6px';g.textAlign='center';g.fillStyle=C.text;g.fillText(cfg.contact,CX,CONTACT_Y+26*(1-oc(e)));g.restore()}
+    e=sm(pr(t,12.4,12.9));g.save();g.globalAlpha=.82*e;g.font=`500 33px Inter`;g.letterSpacing='.2px';g.textAlign='center';g.fillStyle=C.text;g.fillText(cfg.disclaimer,CX,1506);g.restore()}
+}
+const CONTACT_Y=1440;
+</script>
